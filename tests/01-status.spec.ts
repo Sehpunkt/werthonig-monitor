@@ -13,6 +13,13 @@ test.describe('Server-Status', () => {
 
     if (!status.checks.wp_debug_log) addNotice('WP_DEBUG_LOG ist aus – neue PHP-Fehler können nicht ausgewertet werden.');
     if (!status.checks.smtp_plugin) addNotice('Kein SMTP-Plugin aktiv (z. B. FluentSMTP) – Mailversand ohne Log und Fehlerbenachrichtigung.');
-    if (!status.checks.wp_cron_disabled) addNotice('DISABLE_WP_CRON ist nicht gesetzt – Testläufe nach Updates starten erst beim nächsten Seitenaufruf.');
+    if (!status.checks.wp_cron_disabled) {
+      addNotice('DISABLE_WP_CRON ist nicht gesetzt – Testläufe nach Updates starten erst beim nächsten Seitenaufruf.');
+    } else {
+      // WordPress-Cron ist aus → der System-Cron muss laufen, sonst passiert nichts mehr automatisch.
+      const age = status.last_cron ? Math.round((Date.now() / 1000 - status.last_cron.time) / 60) : null;
+      expect.soft(age, 'System-Cron läuft nicht: noch kein Aufruf von wp-cron.php registriert').not.toBeNull();
+      if (age !== null) expect.soft(age, `System-Cron läuft nicht: letzter Aufruf vor ${age} Minuten`).toBeLessThanOrEqual(20);
+    }
   });
 });
