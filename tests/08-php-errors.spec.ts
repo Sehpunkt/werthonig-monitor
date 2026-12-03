@@ -8,7 +8,9 @@ test('Keine neuen PHP-Fehler seit dem letzten Lauf', async () => {
   saveResult('php-errors', data);
 
   if (!data.log_found) {
-    addNotice('PHP-Fehlerlog nicht gefunden – WP_DEBUG_LOG aktivieren.');
+    // Log aktiv, aber (noch) keine Datei = es gab schlicht keine Fehler.
+    const status = await monitorApi('/status');
+    if (!status.checks.wp_debug_log) addNotice('PHP-Fehlerlog ist aus – WP_DEBUG_LOG aktivieren.');
     return;
   }
   const { fatal, warning, notice, deprecated } = data.counts;
