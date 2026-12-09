@@ -2,6 +2,10 @@ import { test, expect } from '../lib/fixtures';
 import { monitorApi } from '../lib/api';
 import { saveResult, addNotice } from '../lib/results';
 
+// Kein Wiederholungsversuch: Der erste Abruf setzt den Zeitpunkt "letzte Prüfung" weiter,
+// ein zweiter Versuch fände die Fehler nicht mehr und würde fälschlich bestehen.
+test.describe.configure({ retries: 0 });
+
 // Läuft bewusst nach den Seiten- und Kassen-Tests, damit deren Fehler mit erfasst werden.
 test('Keine neuen PHP-Fehler seit dem letzten Lauf', async () => {
   const data = await monitorApi('/php-errors');
