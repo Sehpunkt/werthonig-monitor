@@ -35,8 +35,10 @@ const walk = (suite, prefix = []) => {
   const title = suite.title && !suite.title.endsWith('.ts') ? [...prefix, suite.title] : prefix;
   for (const spec of suite.specs ?? []) {
     for (const t of spec.tests ?? []) {
-      const last = t.results?.[t.results.length - 1];
-      const errors = (last?.errors ?? []).map((e) => stripAnsi(e.message).split('\n').filter((l) => l.trim() && !/^\s*at /.test(l)).slice(0, 25).join('\n'));
+      // Fehler des ersten fehlgeschlagenen Versuchs – auch bei "wackelig" (2. Versuch bestanden).
+      const runs = t.results ?? [];
+      const failedRun = runs.find((r) => r.status !== 'passed' && r.status !== 'skipped') ?? runs[runs.length - 1];
+      const errors = (failedRun?.errors ?? []).map((e) => stripAnsi(e.message).split('\n').filter((l) => l.trim() && !/^\s*at /.test(l)).slice(0, 25).join('\n'));
       tests.push({
         title: [...title, spec.title].join(' › ').replace(/\s*@visual/g, ''),
         project: t.projectName,
@@ -113,6 +115,15 @@ if (notices.length) {
 }
 
 if (order) html += `<p>Testbestellung Nr. ${esc(order.orderNumber)} wurde angelegt und storniert.</p>`;
+
+if (flaky.length) {
+  html += `<h3 style="color:#9a6700">Erst im 2. Versuch bestanden (${flaky.length}) – Fehler des 1. Versuchs</h3>`;
+  for (const t of flaky) {
+    html += `<div style="border-left:3px solid #d4a72c;padding:4px 10px;margin:8px 0"><b>${esc(t.title)}</b> <span style="color:#57606a">(${esc(t.project)})</span>`;
+    for (const e of t.errors) html += `<pre style="white-space:pre-wrap;font-size:12px;background:#f6f8fa;padding:6px;margin:6px 0">${esc(e)}</pre>`;
+    html += `</div>`;
+  }
+}
 
 html += `<h3>Bestanden (${passed.length}${flaky.length ? `, davon ${flaky.length} erst im 2. Versuch` : ''})</h3><ul style="color:#57606a;font-size:13px">`;
 for (const t of [...passed, ...flaky]) html += `<li>${esc(t.title)} <span>(${esc(t.project)})</span>${t.status === 'flaky' ? ' – wackelig' : ''}</li>`;
